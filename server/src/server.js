@@ -12,6 +12,7 @@ import connectRoutes from './routes/connect.js'
 import chatRoutes from './routes/chat.js'
 import pushRoutes from './routes/push.js'
 import profileRoutes from './routes/profile.js'
+import dataRoutes from './routes/data.js'
 import { initSocket } from './socket.js'
 import { initPush } from './push.js'
 import { assertKey } from './crypto.js'
@@ -45,6 +46,7 @@ app.use('/api/connect', connectRoutes)
 app.use('/api/chat', chatRoutes)
 app.use('/api/push', pushRoutes)
 app.use('/api/profile', profileRoutes)
+app.use('/api/data', dataRoutes)
 
 const server = http.createServer(app)
 initSocket(server)

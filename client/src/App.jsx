@@ -8,6 +8,8 @@ import VerifyOtp from './pages/VerifyOtp'
 import Profile from './pages/Profile'
 import Connect from './pages/Connect'
 import Settings from './pages/Settings'
+import Dates from './pages/Dates'
+import Notes from './pages/Notes'
 import AppLayout from './components/AppLayout'
 import ComingSoon from './components/ComingSoon'
 import Gate from './components/Gate'
@@ -47,12 +49,7 @@ function App() {
             path="dates"
             element={
               <Gate name="Dates" Icon={FiCalendar}>
-                <ComingSoon
-                  title="Dates"
-                  subtitle="Your special days together"
-                  Icon={FiCalendar}
-                  text="Anniversary countdown and special days will be here."
-                />
+                <Dates />
               </Gate>
             }
           />
@@ -60,12 +57,7 @@ function App() {
             path="notes"
             element={
               <Gate name="Notes" Icon={FiEdit3}>
-                <ComingSoon
-                  title="Notes"
-                  subtitle="Write together"
-                  Icon={FiEdit3}
-                  text="Shared notes and your bucket list will be here."
-                />
+                <Notes />
               </Gate>
             }
           />
