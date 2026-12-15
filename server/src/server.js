@@ -13,6 +13,7 @@ import chatRoutes from './routes/chat.js'
 import pushRoutes from './routes/push.js'
 import profileRoutes from './routes/profile.js'
 import dataRoutes from './routes/data.js'
+import memoriesRoutes from './routes/memories.js'
 import { initSocket } from './socket.js'
 import { initPush } from './push.js'
 import { assertKey } from './crypto.js'
@@ -27,6 +28,10 @@ app.set('trust proxy', 1)
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }))
 app.use(cors())
+
+// Photos-ku mattum 1 MB (idhu 100kb limit-ku MELA irukkanum)
+app.use('/api/memories', express.json({ limit: '1mb' }), memoriesRoutes)
+
 app.use(express.json({ limit: '100kb' }))
 
 const authLimiter = rateLimit({

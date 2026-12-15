@@ -10,8 +10,8 @@ import Connect from './pages/Connect'
 import Settings from './pages/Settings'
 import Dates from './pages/Dates'
 import Notes from './pages/Notes'
+import Memories from './pages/Memories'
 import AppLayout from './components/AppLayout'
-import ComingSoon from './components/ComingSoon'
 import Gate from './components/Gate'
 
 // Already login pannirundha, signup / login page kaattaama app-kulla anuppum
@@ -65,12 +65,7 @@ function App() {
             path="memories"
             element={
               <Gate name="Memories" Icon={FiImage}>
-                <ComingSoon
-                  title="Memories"
-                  subtitle="Your photo album"
-                  Icon={FiImage}
-                  text="Photos and videos you keep together will be here."
-                />
+                <Memories />
               </Gate>
             }
           />
