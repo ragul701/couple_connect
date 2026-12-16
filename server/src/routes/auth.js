@@ -1,10 +1,11 @@
-
 import express from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
 
 const router = express.Router()
+
+const MIN_AGE = 18
 
 const makeToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' })
@@ -20,11 +21,34 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const findByUsername = (username) =>
   User.findOne({ username: new RegExp(`^${escapeRegex(username)}$`, 'i') })
 
+// "YYYY-MM-DD" format sariya, nijamaana date-ah nu paakkum
+const parseDob = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const [y, m, d] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d))
+  if (
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() !== m - 1 ||
+    date.getUTCDate() !== d
+  ) {
+    return null
+  }
+  return { y, m, d, date }
+}
+
+const ageOf = ({ y, m, d }) => {
+  const now = new Date()
+  let age = now.getUTCFullYear() - y
+  const month = now.getUTCMonth() + 1
+  if (month < m || (month === m && now.getUTCDate() < d)) age -= 1
+  return age
+}
+
 router.post('/signup', async (req, res) => {
   try {
-    const { username, password, gender } = req.body
+    const { username, password, gender, dateOfBirth } = req.body
 
-    if (!username || !password || !gender) {
+    if (!username || !password || !gender || !dateOfBirth) {
       return res.status(400).json({ message: 'Please fill in all fields' })
     }
 
@@ -42,6 +66,20 @@ router.post('/signup', async (req, res) => {
       return res.status(400).json({ message: 'Please select a gender' })
     }
 
+    // Age check (18+)
+    const dob = parseDob(dateOfBirth)
+    if (!dob || dob.y < 1900) {
+      return res.status(400).json({ message: 'Please enter a valid date of birth' })
+    }
+    if (dob.date > new Date()) {
+      return res.status(400).json({ message: 'Date of birth cannot be in the future' })
+    }
+    if (ageOf(dob) < MIN_AGE) {
+      return res
+        .status(403)
+        .json({ message: `You must be ${MIN_AGE} or older to use Couple Connect` })
+    }
+
     const exists = await findByUsername(name)
 
     if (exists) {
@@ -54,6 +92,7 @@ router.post('/signup', async (req, res) => {
       username: name,
       password: hashed,
       gender,
+      dateOfBirth: dob.date,
     })
 
     res.status(201).json({

@@ -4,6 +4,27 @@ import { FiEye, FiEyeOff, FiCheck } from 'react-icons/fi'
 import { api } from '../services/api'
 import AuthLayout from '../components/AuthLayout'
 
+const MIN_AGE = 18
+
+const pad = (n) => String(n).padStart(2, '0')
+const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+// Indha date-ku 18 vayasu aagiducha nu paakkum
+const isAdult = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return false
+  const now = new Date()
+  let age = now.getFullYear() - y
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1
+  return age >= MIN_AGE
+}
+
+// Idhukku apram pirandha dates select panna mudiyaadhu
+const maxDob = (() => {
+  const t = new Date()
+  return toISO(new Date(t.getFullYear() - MIN_AGE, t.getMonth(), t.getDate()))
+})()
+
 function MaleAvatar() {
   return (
     <svg viewBox="0 0 64 64" className="w-full h-full">
@@ -37,13 +58,14 @@ function CreateAccount() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [dob, setDob] = useState('')
   const [gender, setGender] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   const handleContinue = async () => {
-    if (!username.trim() || !password || !gender) {
+    if (!username.trim() || !password || !dob || !gender) {
       setError('Please fill in all fields')
       return
     }
@@ -55,13 +77,17 @@ function CreateAccount() {
       setError('Password must be at least 8 characters')
       return
     }
+    if (!isAdult(dob)) {
+      setError(`You must be ${MIN_AGE} or older to use Couple Connect`)
+      return
+    }
 
     setError('')
     setLoading(true)
     try {
       const data = await api('/auth/signup', {
         method: 'POST',
-        body: { username: username.trim(), password, gender },
+        body: { username: username.trim(), password, gender, dateOfBirth: dob },
       })
 
       localStorage.setItem('cc_token', data.token)
@@ -71,9 +97,9 @@ function CreateAccount() {
       const pending = localStorage.getItem('pendingInvite')
       if (pending) {
         localStorage.removeItem('pendingInvite')
-        navigate(`/invite/${pending}`)
+        navigate(`/invite/${pending}`, { replace: true })
       } else {
-        navigate('/connect')
+        navigate('/app/profile', { replace: true })
       }
     } catch (err) {
       setError(err.message)
@@ -121,6 +147,17 @@ function CreateAccount() {
           {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
         </button>
       </div>
+
+      <label className="text-sm font-semibold text-gray-800">Date of birth</label>
+      <input
+        type="date"
+        value={dob}
+        max={maxDob}
+        min="1900-01-01"
+        onChange={(e) => setDob(e.target.value)}
+        className={`${inputClass} mb-1`}
+      />
+      <p className="mb-4 ml-2 text-[11px] text-gray-500">You must be {MIN_AGE} or older.</p>
 
       <label className="text-sm font-semibold text-gray-800">Gender</label>
       <div className="mt-2 grid grid-cols-2 gap-3">
