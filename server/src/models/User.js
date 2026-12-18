@@ -8,6 +8,15 @@ const userSchema = new mongoose.Schema(
     dateOfBirth: { type: Date }, // pazhaya users-ku illa, adhanaala required illa
     contact: { type: String, trim: true },
     lastLoginAt: { type: Date, default: null },
+
+    // Profile
+    bio: { type: String, default: '', maxlength: 100 },
+    mood: {
+      emoji: { type: String, default: '' },
+      text: { type: String, default: '' },
+      at: { type: Date },
+    },
+    avatarPayload: { type: String, select: false }, // encrypted photo
   },
   { timestamps: true }
 )
