@@ -4,6 +4,10 @@ import mongoose from 'mongoose'
 import Message from './models/Message.js'
 import { findMyConnection, serialize } from './routes/chat.js'
 import { encryptJson, decryptJson } from './crypto.js'
+import { sendPush } from './push.js'
+
+// false pannina popup-la message text theriyaadhu, "New message" nu mattum varum
+const SHOW_PREVIEW = true
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -38,10 +42,14 @@ export function initSocket(httpServer) {
     }
 
     const room = String(conn._id)
+    const iAmFrom = String(conn.from._id) === socket.userId
+    const myName = iAmFrom ? conn.from.username : conn.to.username
+    const partnerId = String(iAmFrom ? conn.to._id : conn.from._id)
+
     socket.join(room)
     sendPresence(room)
 
-    // Message anuppu: udane anuppum, DB save background-la
+    // Message anuppu: udane anuppum, DB save background-la, appuram popup
     socket.on('message:send', (data, ack) => {
       try {
         const type = data?.type === 'location' ? 'location' : 'text'
@@ -73,15 +81,34 @@ export function initSocket(httpServer) {
           createdAt: new Date(),
         })
 
-        // 1. Rendu perukkum udane
         io.to(room).emit('message:new', serialize(msg))
         ack?.({ ok: true })
 
-        // 2. DB-la save (background)
-        msg.save().catch((err) => {
-          console.error('Message save failed:', err.message)
-          socket.emit('chat:notice', 'A message could not be saved')
-        })
+        msg
+          .save()
+          .then(() => {
+            // Partner-ku popup (app paathundu irundha, phone-ae anuppaadhu)
+            const preview =
+              !SHOW_PREVIEW
+                ? 'New message'
+                : type === 'location'
+                ? 'Shared a location'
+                : body.text.length > 80
+                ? `${body.text.slice(0, 80)}...`
+                : body.text
+
+            return sendPush(partnerId, {
+              kind: 'message',
+              title: myName,
+              body: preview,
+              url: '/chat',
+              tag: 'chat',
+            })
+          })
+          .catch((err) => {
+            console.error('Message save / push failed:', err.message)
+            socket.emit('chat:notice', 'A message could not be saved')
+          })
       } catch {
         ack?.({ ok: false })
       }

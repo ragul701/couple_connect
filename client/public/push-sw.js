@@ -10,13 +10,24 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Couple Connect', {
-      body: data.body || '',
-      tag: data.tag,
-      data: { url: data.url || '/' },
-      actions: data.actions || [],
-      requireInteraction: true,
-    })
+    (async () => {
+      // Message popup: app paathundu irundha thevai illa
+      if (data.kind === 'message') {
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+        if (windows.some((w) => w.visibilityState === 'visible')) return
+      }
+
+      await self.registration.showNotification(data.title || 'Couple Connect', {
+        body: data.body || '',
+        tag: data.tag,
+        renotify: !!data.tag,
+        icon: '/icon-192.png',
+        badge: '/favicon-32.png',
+        data: { url: data.url || '/' },
+        actions: data.actions || [],
+        requireInteraction: data.kind !== 'message',
+      })
+    })()
   )
 })
 
